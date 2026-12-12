@@ -13,10 +13,16 @@ PointCloudConcatNode::PointCloudConcatNode(const rclcpp::NodeOptions & options)
   tfBuffer = std::make_unique<tf2_ros::Buffer>(this->get_clock());
   tfListener.reset(new tf2_ros::TransformListener(*tfBuffer));
 
-  sub_cloud_in1 = this->create_subscription<sensor_msgs::msg::PointCloud2>("cloud_in1", reliable_qos, std::bind(&PointCloudConcatNode::subCallbackCloudIn1, this, _1));
-  sub_cloud_in2 = this->create_subscription<sensor_msgs::msg::PointCloud2>("cloud_in2", reliable_qos, std::bind(&PointCloudConcatNode::subCallbackCloudIn2, this, _1));
-  sub_cloud_in3 = this->create_subscription<sensor_msgs::msg::PointCloud2>("cloud_in3", reliable_qos, std::bind(&PointCloudConcatNode::subCallbackCloudIn3, this, _1));
-  sub_cloud_in4 = this->create_subscription<sensor_msgs::msg::PointCloud2>("cloud_in4", reliable_qos, std::bind(&PointCloudConcatNode::subCallbackCloudIn4, this, _1));
+  // The inputs are sensor streams. Subscribing with SensorDataQoS (BEST_EFFORT)
+  // matches a RELIABLE publisher as well, so this works both with drivers that
+  // offer RELIABLE and with ones that offer BEST_EFFORT. Requesting RELIABLE
+  // here never connects to a BEST_EFFORT publisher (only an incompatible QoS
+  // warning is logged), and this node has no output when that happens.
+  sub_cloud_in1 = this->create_subscription<sensor_msgs::msg::PointCloud2>("cloud_in1", rclcpp::SensorDataQoS(), std::bind(&PointCloudConcatNode::subCallbackCloudIn1, this, _1));
+  sub_cloud_in2 = this->create_subscription<sensor_msgs::msg::PointCloud2>("cloud_in2", rclcpp::SensorDataQoS(), std::bind(&PointCloudConcatNode::subCallbackCloudIn2, this, _1));
+  sub_cloud_in3 = this->create_subscription<sensor_msgs::msg::PointCloud2>("cloud_in3", rclcpp::SensorDataQoS(), std::bind(&PointCloudConcatNode::subCallbackCloudIn3, this, _1));
+  sub_cloud_in4 = this->create_subscription<sensor_msgs::msg::PointCloud2>("cloud_in4", rclcpp::SensorDataQoS(), std::bind(&PointCloudConcatNode::subCallbackCloudIn4, this, _1));
+  // The output stays RELIABLE so that any consumer requesting it still matches.
   pub_cloud_out = this->create_publisher<sensor_msgs::msg::PointCloud2>("cloud_out", reliable_qos);
 
   timer_ = this->create_wall_timer(std::chrono::milliseconds((int)(1000/(this->param_hz_))), std::bind(&PointCloudConcatNode::update, this));
