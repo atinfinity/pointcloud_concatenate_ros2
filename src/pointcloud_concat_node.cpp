@@ -99,7 +99,15 @@ void PointCloudConcatNode::update() {
     sensor_msgs::msg::PointCloud2 cloud_to_concat;
     cloud_out = cloud_to_concat;
     bool success = true;
-    std::optional<rclcpp::Time> newest;
+    // Compared as messages: rclcpp::Time throws on a negative stamp.
+    std::optional<builtin_interfaces::msg::Time> newest;
+    const auto take_stamp = [&newest](const builtin_interfaces::msg::Time & stamp) {
+      if (!newest || stamp.sec > newest->sec ||
+        (stamp.sec == newest->sec && stamp.nanosec > newest->nanosec))
+      {
+        newest = stamp;
+      }
+    };
 
     if ((!cloud_in1_received) && (!cloud_in2_received) && (!cloud_in3_received) && (!cloud_in4_received)) {
       RCLCPP_WARN_SKIPFIRST(this->get_logger(),"No pointclouds received yet. Waiting 1 second...");
@@ -114,7 +122,7 @@ void PointCloudConcatNode::update() {
 
       success = pcl_ros::transformPointCloud(param_frame_target_, cloud_in1, cloud_out, *tfBuffer);
       if (success) {
-        newest = rclcpp::Time(cloud_in1.header.stamp);
+        take_stamp(cloud_in1.header.stamp);
       } else {
         RCLCPP_WARN_SKIPFIRST(this->get_logger(), "Transforming cloud 1 from %s to %s failed!", cloud_in1.header.frame_id.c_str(), param_frame_target_.c_str());
       }
@@ -132,10 +140,7 @@ void PointCloudConcatNode::update() {
       }
 
       if (success && pcl::concatenatePointCloud(cloud_out, cloud_to_concat, cloud_out)) {
-        const rclcpp::Time stamp(cloud_in2.header.stamp);
-        if (!newest || stamp > *newest) {
-          newest = stamp;
-        }
+        take_stamp(cloud_in2.header.stamp);
       }
     }
 
@@ -151,10 +156,7 @@ void PointCloudConcatNode::update() {
       }
 
       if (success && pcl::concatenatePointCloud(cloud_out, cloud_to_concat, cloud_out)) {
-        const rclcpp::Time stamp(cloud_in3.header.stamp);
-        if (!newest || stamp > *newest) {
-          newest = stamp;
-        }
+        take_stamp(cloud_in3.header.stamp);
       }
     }
 
@@ -170,10 +172,7 @@ void PointCloudConcatNode::update() {
       }
 
       if (success && pcl::concatenatePointCloud(cloud_out, cloud_to_concat, cloud_out)) {
-        const rclcpp::Time stamp(cloud_in4.header.stamp);
-        if (!newest || stamp > *newest) {
-          newest = stamp;
-        }
+        take_stamp(cloud_in4.header.stamp);
       }
     }
     if (success && newest) {
