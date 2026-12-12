@@ -28,7 +28,6 @@ private:
   void subCallbackCloudIn2(sensor_msgs::msg::PointCloud2 msg);
   void subCallbackCloudIn3(sensor_msgs::msg::PointCloud2 msg);
   void subCallbackCloudIn4(sensor_msgs::msg::PointCloud2 msg);
-  void publishPointcloud(sensor_msgs::msg::PointCloud2 cloud);
 
   std::shared_ptr<rclcpp::Node> nh;
   std::string node_name_;
